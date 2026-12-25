@@ -14,6 +14,12 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.documentfile.provider.DocumentFile
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 
 class MainActivity : ComponentActivity() {
@@ -21,6 +27,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var statusText: TextView
     private lateinit var scanButton: Button
     private lateinit var countText: TextView
+    private lateinit var updateStatusText: TextView
     private val navy = Color.rgb(7, 11, 20)
     private val panel = Color.rgb(16, 26, 43)
     private val blue = Color.rgb(37, 131, 255)
@@ -168,6 +175,39 @@ class MainActivity : ComponentActivity() {
         }
         page.addView(note)
 
+        page.addView(sectionTitle("WI-FI UPDATES"))
+        val updateCard = card().apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+        }
+        updateStatusText = TextView(this).apply {
+            text = "Updates are checked automatically when Wi-Fi is available."
+            textSize = 13f
+            setTextColor(muted)
+        }
+        updateCard.addView(updateStatusText)
+        val updateButton = Button(this).apply {
+            text = "Check for updates"
+            textSize = 14f
+            isAllCaps = false
+            setTextColor(white)
+            typeface = Typeface.DEFAULT_BOLD
+            background = rounded(blue, 14)
+            setOnClickListener {
+                val request = OneTimeWorkRequestBuilder<ShieldUpdateWorker>()
+                    .setConstraints(ShieldUpdateWorker.wifiOnlyConstraints())
+                    .build()
+                WorkManager.getInstance(this@MainActivity).enqueueUniqueWork(
+                    "kg_shield_manual_update_check", ExistingWorkPolicy.REPLACE, request
+                )
+                updateStatusText.text = "Update check queued. Connect to Wi-Fi; results appear here when complete."
+            }
+        }
+        updateCard.addView(updateButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
+        ).apply { topMargin = dp(12) })
+        page.addView(updateCard, matchWrap())
+
         val footer = TextView(this).apply {
             text = "KG SHIELD  •  EARLY ACCESS  •  KG co."
             textSize = 10f
@@ -178,6 +218,40 @@ class MainActivity : ComponentActivity() {
         }
         page.addView(footer)
         setContentView(scroll)
+        scheduleWifiUpdates()
+        refreshUpdateStatus()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::updateStatusText.isInitialized) refreshUpdateStatus()
+    }
+
+    private fun scheduleWifiUpdates() {
+        val periodic = PeriodicWorkRequestBuilder<ShieldUpdateWorker>(6, TimeUnit.HOURS)
+            .setConstraints(ShieldUpdateWorker.wifiOnlyConstraints())
+            .build()
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            ShieldUpdateWorker.WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, periodic
+        )
+        val initial = OneTimeWorkRequestBuilder<ShieldUpdateWorker>()
+            .setConstraints(ShieldUpdateWorker.wifiOnlyConstraints())
+            .build()
+        WorkManager.getInstance(this).enqueueUniqueWork(
+            "kg_shield_initial_update_check", ExistingWorkPolicy.KEEP, initial
+        )
+    }
+
+    private fun refreshUpdateStatus() {
+        val prefs = getSharedPreferences("kg_shield_updates", MODE_PRIVATE)
+        val checked = prefs.getString("last_update_check", null)
+        val latest = prefs.getString("latest_version_name", null)
+        val available = prefs.getBoolean("app_update_available", false)
+        updateStatusText.text = when {
+            checked == null -> "Waiting for Wi-Fi to check for updates."
+            available -> "KG Shield $latest is available. Android must confirm app installation."
+            else -> "Security database checked and refreshed. App is up to date ($latest)."
+        }
     }
 
     private fun setStatus(label: String, description: String) {
@@ -198,7 +272,9 @@ class MainActivity : ComponentActivity() {
             var errors = 0
             var threats = 0
             try {
-                val signaturesJson = assets.open("signatures.json")
+                val prefs = getSharedPreferences("kg_shield_updates", MODE_PRIVATE)
+                val updatedSignatures = prefs.getString("signatures_json", null)
+                val signaturesJson = updatedSignatures ?: assets.open("signatures.json")
                     .bufferedReader().use { it.readText() }
                 val signatures = loadSignatures(signaturesJson)
                 val root = DocumentFile.fromTreeUri(this, uri)
