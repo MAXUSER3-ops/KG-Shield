@@ -29,6 +29,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var countText: TextView
     private lateinit var updateStatusText: TextView
     private lateinit var updateDownloadButton: Button
+    private lateinit var updateHelpButton: Button
+    private lateinit var scanHelpButton: Button
     private val navy = Color.rgb(7, 11, 20)
     private val panel = Color.rgb(16, 26, 43)
     private val blue = Color.rgb(37, 131, 255)
@@ -164,6 +166,18 @@ class MainActivity : ComponentActivity() {
             setLineSpacing(dp(3).toFloat(), 1f)
         }
         resultCard.addView(resultText)
+        scanHelpButton = Button(this).apply {
+            text = "Open error help guide"
+            textSize = 13f
+            isAllCaps = false
+            setTextColor(white)
+            background = rounded(Color.rgb(47, 66, 91), 12)
+            visibility = View.GONE
+            setOnClickListener { openErrorGuide() }
+        }
+        resultCard.addView(scanHelpButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(44)
+        ).apply { topMargin = dp(12) })
         page.addView(resultCard, matchWrap())
 
         page.addView(sectionTitle("IMPORTANT"))
@@ -187,6 +201,18 @@ class MainActivity : ComponentActivity() {
             setTextColor(muted)
         }
         updateCard.addView(updateStatusText)
+        updateHelpButton = Button(this).apply {
+            text = "Open error help guide"
+            textSize = 13f
+            isAllCaps = false
+            setTextColor(white)
+            background = rounded(Color.rgb(47, 66, 91), 12)
+            visibility = View.GONE
+            setOnClickListener { openErrorGuide() }
+        }
+        updateCard.addView(updateHelpButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(44)
+        ).apply { topMargin = dp(10) })
         updateDownloadButton = Button(this).apply {
             text = "Download app update"
             textSize = 14f
@@ -266,12 +292,23 @@ class MainActivity : ComponentActivity() {
         val checked = prefs.getString("last_update_check", null)
         val latest = prefs.getString("latest_version_name", null)
         val available = prefs.getBoolean("app_update_available", false)
+        val error = prefs.getString("last_update_error", null)
+        val hashCount = prefs.getInt("signature_count", 0)
+        val updatedAt = prefs.getString("signature_updated_at", null)
         updateStatusText.text = when {
+            error != null -> "UPDATE ERROR: $error\n${ErrorHelp.explain(error)}"
             checked == null -> "Waiting for Wi-Fi to check for updates."
-            available -> "KG Shield $latest is available. Android must confirm app installation."
-            else -> "Security database checked and refreshed. App is up to date ($latest)."
+            available -> "KG Shield $latest is available. Android must confirm app installation.\nThreat database: $hashCount hashes."
+            else -> "Security database checked. $hashCount hashes from MalwareBazaar. Last feed refresh: ${updatedAt ?: "unknown"}. App version: $latest."
         }
         updateDownloadButton.visibility = if (available) View.VISIBLE else View.GONE
+        updateHelpButton.visibility = if (error != null) View.VISIBLE else View.GONE
+    }
+
+    private fun openErrorGuide() {
+        startActivity(android.content.Intent(
+            android.content.Intent.ACTION_VIEW, Uri.parse(ErrorHelp.GUIDE_URL)
+        ))
     }
 
     private fun setStatus(label: String, description: String) {
@@ -322,14 +359,16 @@ class MainActivity : ComponentActivity() {
                                 }
                             } catch (e: Exception) {
                                 errors++
-                                lines += "SCAN ERROR  •  ${file.name} — ${e.message}"
+                                lines += "SCAN ERROR  •  ${file.name} — ${e.message ?: "Unable to read file"}. ${ErrorHelp.explain(e.message ?: e.javaClass.simpleName)}"
                             }
                         }
                     }
                 }
                 visit(root)
             } catch (e: Exception) {
-                lines += "Scan could not be completed: ${e.message}"
+                errors++
+                val raw = e.message ?: e.javaClass.simpleName
+                lines += "Scan could not be completed: $raw. ${ErrorHelp.explain(raw)}"
             }
 
             runOnUiThread {
@@ -337,10 +376,18 @@ class MainActivity : ComponentActivity() {
                 scanButton.alpha = 1f
                 countText.text = "$scanned files checked  •  $threats known matches  •  $errors errors"
                 resultText.text = if (lines.isEmpty()) "No readable files were found in this folder." else lines.take(120).joinToString("\n")
+                scanHelpButton.visibility = if (errors > 0) View.VISIBLE else View.GONE
                 setStatus(
-                    if (threats > 0) "REVIEW REQUIRED" else "SCAN COMPLETE",
-                    if (threats > 0) "Known signature matches were found. Review the results carefully."
-                    else "Scan finished. No known signature matches were reported."
+                    when {
+                        threats > 0 -> "REVIEW REQUIRED"
+                        errors > 0 -> "SCAN INCOMPLETE"
+                        else -> "SCAN COMPLETE"
+                    },
+                    when {
+                        threats > 0 -> "Known signature matches were found. Review the results carefully."
+                        errors > 0 -> "Some files could not be checked. Open the error help guide for next steps."
+                        else -> "Scan finished. No known signature matches were reported."
+                    }
                 )
             }
         }.start()
