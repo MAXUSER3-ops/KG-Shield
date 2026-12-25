@@ -1,36 +1,37 @@
-# KG Shield (Android prototype)
+# KG Shield
 
-KG Shield is an educational Android file-scanning prototype by KG co.
+**KG Shield** is an early Android file-scanning prototype from KG co.
+
+## Download for Android
+
+**[Download the latest KG Shield APK](https://github.com/MAXUSER3-ops/KG-Shield/releases/download/latest/app-debug.apk)**
+
+If the link is not available yet, the first successful build is still running. Check [GitHub Actions](https://github.com/MAXUSER3-ops/KG-Shield/actions) or [Releases](https://github.com/MAXUSER3-ops/KG-Shield/releases).
+
+After installing, KG Shield appears in your Android app list and can be added to your home screen like other apps. Android may ask you to confirm installation of an APK downloaded from your browser.
 
 ## What it does
-- Asks the user to choose a folder with Android's system folder picker.
-- Requests persistent read access only to that selected folder.
-- Recursively reads accessible files and calculates SHA-256 hashes.
-- Compares hashes against a locally maintained JSON signature list.
-- Reports **Known threat**, **No known match**, or **Scan error**.
+
+- Lets the user select a folder through Android's system folder picker.
+- Reads files Android makes accessible in that selected folder.
+- Calculates SHA-256 hashes and compares them with the local signature list.
+- Reports known signature matches, no known match, and scan errors.
+- Does not delete, modify, quarantine, or execute scanned files.
 
 ## Important limitations
-This is **not a complete antivirus** and does not scan the whole phone. Android does not allow ordinary apps to inspect other apps' private data or protected system areas. The app scans only the folder the user selects and files the provider makes readable.
 
-The included `signatures.json` is intentionally empty. Until a trustworthy, maintained signature source is added and validated, the scanner has no known malware hashes to match. **No known match does not mean a file is safe.** Hash matching also cannot detect unknown or modified malware.
-
-The prototype does not delete, quarantine, modify, or execute scanned files.
+- It does **not** scan the entire phone.
+- Android blocks access to other apps' private data and protected system areas.
+- The included `app/src/main/assets/signatures.json` is currently an empty starter database. This means the app currently has no bundled threat signatures to detect.
+- A “no known match” result does **not** prove a file is safe.
+- This is an early prototype, not a replacement for Google Play Protect or a reputable security product.
 
 ## Build
-Open this project in Android Studio (a recent version with Android Gradle Plugin 8.7.3 support), allow Gradle sync, then run the `app` configuration on an Android device or emulator.
 
-## Tests
-Run the unit tests with:
-```bash
-./gradlew test
-```
-The GitHub Actions workflow runs the same unit-test task. A successful CI run is required before treating the project as build-verified.
+Open this project in Android Studio and build the `app` debug variant, or use the GitHub Actions workflow. Successful pushes to `main` run tests, build the APK, and publish the APK as a prerelease download.
 
-## Signature format
-`app/src/main/assets/signatures.json` is a JSON object mapping lowercase SHA-256 hex digests to descriptive labels:
-```json
-{
-  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "Example label"
-}
-```
-Only add hashes from a reputable source with clear provenance and licensing. Never treat an unverified list as authoritative.
+## Project
+
+- Package: `com.kgco.kgshield`
+- Minimum Android version: Android 8.0 (API 26)
+- Version: 0.2.0
