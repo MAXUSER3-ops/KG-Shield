@@ -1,6 +1,6 @@
 {
-  "versionCode": 3,
-  "versionName": "0.3.0",
+  "versionCode": 4,
+  "versionName": "0.4.0",
   "apkUrl": "https://github.com/MAXUSER3-ops/KG-Shield/releases/download/latest/app-debug.apk",
   "signaturesUrl": "https://raw.githubusercontent.com/MAXUSER3-ops/KG-Shield/main/app/src/main/assets/signatures.json"
 }
