@@ -26,6 +26,15 @@ After installing, KG Shield appears in your Android app list and can be added to
 - A “no known match” result does **not** prove a file is safe.
 - This is an early prototype, not a replacement for Google Play Protect or a reputable security product.
 
+## Wi-Fi updates
+
+KG Shield checks its update manifest and signature database over HTTPS when the app is opened, then periodically (about every 6 hours) while Android has an unmetered network connection. You can also tap **Check for updates**. Android/WorkManager may delay background checks to save battery, and checks wait until Wi-Fi or another unmetered connection is available.
+
+- The signature database can refresh independently without reinstalling the app. A downloaded database is validated before it replaces the stored copy.
+- The update manifest is `updates.json`. When publishing a new app version, maintainers must increase both `versionCode` and `versionName` in `app/build.gradle.kts` and update the matching values and APK URL in `updates.json`.
+- A newer APK is identified in the app, but Android requires the user to confirm installation. Silent self-installation is not available to an ordinary Android app.
+- This repository currently builds debug APKs. Android may reject an update over an older debug APK if the signing certificate differs. A stable release-signing key and a protected GitHub Actions secret are required before seamless in-place APK upgrades can be relied on. Never commit a signing key to the repository.
+
 ## Build
 
 Open this project in Android Studio and build the `app` debug variant, or use the GitHub Actions workflow. Successful pushes to `main` run tests, build the APK, and publish the APK as a prerelease download.
