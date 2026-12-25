@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var scanButton: Button
     private lateinit var countText: TextView
     private lateinit var updateStatusText: TextView
+    private lateinit var updateDownloadButton: Button
     private val navy = Color.rgb(7, 11, 20)
     private val panel = Color.rgb(16, 26, 43)
     private val blue = Color.rgb(37, 131, 255)
@@ -186,6 +187,24 @@ class MainActivity : ComponentActivity() {
             setTextColor(muted)
         }
         updateCard.addView(updateStatusText)
+        updateDownloadButton = Button(this).apply {
+            text = "Download app update"
+            textSize = 14f
+            isAllCaps = false
+            setTextColor(white)
+            background = rounded(blue, 14)
+            visibility = View.GONE
+            setOnClickListener {
+                val url = getSharedPreferences("kg_shield_updates", MODE_PRIVATE)
+                    .getString("latest_apk_url", null)
+                if (url != null) {
+                    startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url)))
+                }
+            }
+        }
+        updateCard.addView(updateDownloadButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
+        ).apply { topMargin = dp(12) })
         val updateButton = Button(this).apply {
             text = "Check for updates"
             textSize = 14f
@@ -252,6 +271,7 @@ class MainActivity : ComponentActivity() {
             available -> "KG Shield $latest is available. Android must confirm app installation."
             else -> "Security database checked and refreshed. App is up to date ($latest)."
         }
+        updateDownloadButton.visibility = if (available) View.VISIBLE else View.GONE
     }
 
     private fun setStatus(label: String, description: String) {
