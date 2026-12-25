@@ -4,7 +4,7 @@ object ErrorHelp {
     const val GUIDE_URL = "https://github.com/MAXUSER3-ops/KG-Shield/blob/main/HELP.md"
 
     fun explain(raw: String): String {
-        val code = Regex("""(?:HTTP\\s*)?(\\d{3})""", RegexOption.IGNORE_CASE)
+        val code = Regex("""(?:HTTP\s*)?(\d{3})""", RegexOption.IGNORE_CASE)
             .find(raw)?.groupValues?.get(1)
         return when (code) {
             "404" -> "The requested file or update resource was not found."
