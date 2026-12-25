@@ -1,0 +1,8 @@
+{
+  "source": "MalwareBazaar by abuse.ch",
+  "sourceUrl": "https://bazaar.abuse.ch/api/",
+  "updatedAt": null,
+  "hashCount": 0,
+  "lookbackHours": 168,
+  "type": "SHA-256 hashes and family labels only; no samples downloaded"
+}
