@@ -182,7 +182,7 @@ class MainActivity : ComponentActivity() {
 
         page.addView(sectionTitle("IMPORTANT"))
         val note = TextView(this).apply {
-            text = "KG Shield only scans the folder you select and files Android allows it to read. A “no known match” result does not prove a file or device is safe. The local signature list is a starter list and may not contain current threats."
+            text = "KG Shield only scans the folder you select and files Android allows it to read. A “no known match” result does not prove a file or device is safe. Threat signatures come from a limited community feed and may miss current threats."
             textSize = 12f
             setTextColor(muted)
             setLineSpacing(dp(3).toFloat(), 1f)
@@ -313,6 +313,9 @@ class MainActivity : ComponentActivity() {
 
     private fun setStatus(label: String, description: String) {
         statusText.text = "●  $label"
+        if (label.contains("ERROR", ignoreCase = true) && ::scanHelpButton.isInitialized) {
+            scanHelpButton.visibility = View.VISIBLE
+        }
         val desc = (statusText.parent as? LinearLayout)?.getChildAt(1) as? TextView
         desc?.text = description
     }
