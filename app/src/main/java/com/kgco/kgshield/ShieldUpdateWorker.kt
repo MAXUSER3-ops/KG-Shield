@@ -48,7 +48,7 @@ class ShieldUpdateWorker(
                 .putInt("latest_version_code", latestVersionCode)
                 .putString("latest_version_name", latestVersionName)
                 .putString("latest_apk_url", apkUrl)
-                .putBoolean("app_update_available", latestVersionCode > BuildConfig.VERSION_CODE)
+                .putBoolean("app_update_available", latestVersionCode > applicationContext.packageManager.getPackageInfo(applicationContext.packageName, 0).versionCode)
                 .putString("last_update_check", "Update check completed")
                 .apply()
 
